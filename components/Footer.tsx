@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import Image from 'next/image'
 import { useContent } from '@/contexts/ContentContext'
 
 export default function Footer() {
@@ -11,15 +12,7 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
           {/* Brand */}
           <div className="md:col-span-2">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="tricolor-bar-vertical h-8 rounded-full" />
-              <span
-                className="text-2xl tracking-widest"
-                style={{ fontFamily: 'var(--font-bebas)', color: 'var(--white)' }}
-              >
-                ANGB
-              </span>
-            </div>
+            <Image src="/images/logo-angb-blanc.png" alt="ANGB · Association nationale des gardiens de but" width={640} height={161} className="h-12 w-auto mb-4" />
             <p className="text-sm leading-relaxed max-w-sm" style={{ color: 'var(--gray)' }}>
               {c('footer.description')}
             </p>

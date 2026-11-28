@@ -6,6 +6,8 @@ import { useContent } from '@/contexts/ContentContext'
 import { getArticles } from '@/lib/data'
 import { FORMATS, RUBRIQUE_ACTUS } from '@/lib/rubriques'
 import { LayoutGrid, type LayoutCard } from '@/components/ui/layout-grid'
+import Image from 'next/image'
+import InstagramFeed from '@/components/InstagramFeed'
 
 // ── Types ───────────────────────────────────────────────────────────────────────
 type PostType = 'interview' | 'video' | 'podcast' | 'reportage' | 'article'
@@ -88,7 +90,7 @@ export default function ActualitesPage() {
           {/* Avatar anneau tricolore */}
           <div className="flex-shrink-0" style={{ background: 'linear-gradient(135deg,#002395,#ffffff,#ED2939)', padding: 3, borderRadius: '50%' }}>
             <div className="rounded-full flex items-center justify-center" style={{ width: 88, height: 88, background: 'var(--navy)' }}>
-              <span style={{ fontFamily: 'var(--font-bebas)', fontSize: 26, color: '#fff', letterSpacing: '0.08em' }}>ANGB</span>
+              <Image src="/images/logo-angb-blanc.png" alt="ANGB" width={72} height={18} style={{ width: 72, height: 'auto' }} />
             </div>
           </div>
 
@@ -115,6 +117,8 @@ export default function ActualitesPage() {
           </div>
         </div>
       </div>
+
+      <InstagramFeed url={c('social.instagram')} />
 
       {/* ── Filtres (façon stories à la une) ────────────────────────────── */}
       <div className="max-w-3xl mx-auto px-4 md:px-8 py-6">

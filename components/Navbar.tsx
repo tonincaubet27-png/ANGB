@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { useState, useRef, useEffect } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
@@ -102,25 +103,9 @@ export default function Navbar() {
         <div className="max-w-7xl mx-auto flex items-center justify-between" style={{ height: 56 }}>
 
           {/* ── Logo ─────────────────────────────────────────────────── */}
-          <Link href="/" className="flex items-center gap-3 group">
-            <div className="tricolor-bar-vertical h-9 rounded-full" />
-            <div>
-              <div className="flex items-baseline gap-2">
-                <span
-                  className="text-2xl leading-none tracking-widest"
-                  style={{ fontFamily: 'var(--font-bebas)', color: 'var(--white)', letterSpacing: '0.08em' }}>
-                  ANGB
-                </span>
-                <span className="hidden sm:block text-[9px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded"
-                  style={{ color: '#b9ceff', background: 'rgba(91,141,255,0.16)', border: '1px solid rgba(91,141,255,0.4)' }}>
-                  Loi 1901
-                </span>
-              </div>
-              <p className="hidden lg:block text-[9px] leading-none font-semibold uppercase tracking-[0.18em] mt-0.5"
-                style={{ color: 'var(--gray)', letterSpacing: '0.15em' }}>
-                Association nationale des gardiens de but
-              </p>
-            </div>
+          <Link href="/" className="flex items-center group" aria-label="ANGB, accueil">
+            <Image src="/images/logo-angb-blanc.png" alt="ANGB · Association nationale des gardiens de but" width={640} height={161} priority
+              className="h-9 md:h-10 w-auto transition-transform duration-300 group-hover:scale-[1.04]" />
           </Link>
 
           {/* ── Desktop nav ─────────────────────────────────────────── */}

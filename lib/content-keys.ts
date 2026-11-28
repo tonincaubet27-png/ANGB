@@ -73,7 +73,7 @@ export const CONTENT_FIELDS: ContentField[] = [
   // ── Pied de page & contact ──
   { key: 'footer.description', group: 'Pied de page', label: 'Description', multiline: true,
     def: 'Association loi 1901 fondée en 2026, à but non lucratif. Elle réunit les gardiens de but du hockey sur glace, leurs familles et leurs clubs.' },
-  { key: 'social.instagram', group: 'Réseaux sociaux', label: 'Lien Instagram (laisser vide pour masquer)', def: '' },
+  { key: 'social.instagram', group: 'Réseaux sociaux', label: 'Lien Instagram (laisser vide pour masquer)', def: 'https://www.instagram.com/angb.fr/' },
   { key: 'social.tiktok',    group: 'Réseaux sociaux', label: 'Lien TikTok (laisser vide pour masquer)', def: '' },
   { key: 'social.youtube',   group: 'Réseaux sociaux', label: 'Lien YouTube (laisser vide pour masquer)', def: '' },
   { key: 'contact.email', group: 'Contact', label: 'Email de contact', def: 'angbcontact@gmail.com' },
