@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import HeaderPhoto from '@/components/HeaderPhoto'
@@ -8,6 +8,8 @@ import { useAdhesion } from '@/contexts/AdhesionContext'
 import { useContent } from '@/contexts/ContentContext'
 import { getStages } from '@/lib/data'
 import type { Stage } from '@/lib/types'
+import StagesMap from '@/components/StagesMap'
+import { geocode, distanceKm, type Place } from '@/lib/geocode'
 
 const fmt = (iso?: string) => iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : 'À confirmer'
 const FALLBACK_IMG = '/images/florian-hardy.jpg'
@@ -22,10 +24,11 @@ function Info({ icon, label, value }: { icon: string; label: string; value?: str
   )
 }
 
-function StageCard({ s }: { s: Stage }) {
+function StageCard({ s, km, on }: { s: Stage; km?: number; on?: boolean }) {
   const passed = s.date_debut ? new Date(s.date_debut).getTime() < Date.now() : false
   return (
-    <div className="rounded-2xl overflow-hidden flex flex-col card-lift" style={{ background: 'var(--navy-mid)', border: '1px solid var(--border)' }}>
+    <div id={`stage-${s.id}`} className="rounded-2xl overflow-hidden flex flex-col card-lift scroll-mt-24 transition-shadow duration-300"
+      style={{ background: 'var(--navy-mid)', border: `1px solid ${on ? 'rgba(91,141,255,0.8)' : 'var(--border)'}`, boxShadow: on ? '0 0 0 3px rgba(91,141,255,0.25), 0 12px 32px rgba(0,0,0,0.35)' : undefined }}>
       <div className="relative h-44">
         <Image src={s.image || FALLBACK_IMG} alt={s.titre} fill className="object-cover" sizes="(max-width:768px) 100vw, 380px" style={{ filter: passed ? 'grayscale(60%) opacity(0.6)' : 'none' }} />
         <div className="absolute inset-0" style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.1) 55%, transparent 100%)' }} />
@@ -38,6 +41,11 @@ function StageCard({ s }: { s: Stage }) {
           style={{ background: passed ? 'rgba(139,160,181,0.85)' : 'rgba(0,35,149,0.85)', color: '#fff', border: '1px solid rgba(255,255,255,0.2)' }}>
           {passed ? 'Terminé' : 'À venir'}
         </span>
+        {km !== undefined && (
+          <span className="absolute top-3 right-3 text-[11px] font-bold px-2.5 py-1 rounded-full" style={{ background: 'rgba(237,41,57,0.9)', color: '#fff' }}>
+            📍 à {km} km
+          </span>
+        )}
         <div className="absolute bottom-0 left-0 right-0 p-4">
           {s.periode && <p className="text-[11px] font-semibold uppercase tracking-wider mb-0.5" style={{ color: '#9db4ff' }}>{s.periode}</p>}
           <h3 className="text-2xl" style={{ fontFamily: 'var(--font-bebas)', color: '#fff', letterSpacing: '0.03em', lineHeight: 1 }}>{s.titre}</h3>
@@ -76,10 +84,40 @@ export default function StagesPage() {
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState<'avenir' | 'tous'>('avenir')
 
-  useEffect(() => { getStages().then(d => { setStages(d); setLoading(false) }) }, [])
+  const [places, setPlaces] = useState<Record<string, Place | null>>({})
+  const [home, setHome] = useState<Place | null>(null)
+  const [city, setCity] = useState('')
+  const [cityState, setCityState] = useState<'idle' | 'loading' | 'notfound'>('idle')
+  const [selected, setSelected] = useState<string | null>(null)
 
+  useEffect(() => { getStages().then(d => { setStages(d); setLoading(false) }) }, [])
+  // Place chaque stage sur la carte à partir de son lieu
+  useEffect(() => {
+    stages.forEach(s => { geocode(s.lieu).then(p => setPlaces(prev => ({ ...prev, [s.id]: p }))) })
+  }, [stages])
+
+  const findCity = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!city.trim()) return
+    setCityState('loading')
+    const p = await geocode(city)
+    setHome(p)
+    setCityState(p ? 'idle' : 'notfound')
+  }
+
+  const isPassed = (s: Stage) => !!s.date_debut && new Date(s.date_debut).getTime() < Date.now()
   const sorted = [...stages].sort((a, b) => new Date(a.date_debut || 0).getTime() - new Date(b.date_debut || 0).getTime())
-  const list = tab === 'tous' ? sorted : sorted.filter(s => !s.date_debut || new Date(s.date_debut).getTime() >= Date.now())
+  const base = tab === 'tous' ? sorted : sorted.filter(s => !isPassed(s))
+  const km = (s: Stage) => (home && places[s.id] ? distanceKm(home, places[s.id]!) : undefined)
+  // Avec une ville : du plus proche au plus loin
+  const list = home ? [...base].sort((a, b) => (km(a) ?? 1e9) - (km(b) ?? 1e9)) : base
+  const pins = useMemo(() => list.filter(s => places[s.id]).map(s => ({ id: s.id, title: s.titre, place: places[s.id]!, passed: isPassed(s) })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [list.map(s => s.id).join(), places])
+  const pick = (id: string, scroll = false) => {
+    setSelected(id)
+    if (scroll) document.getElementById(`stage-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
 
   return (
     <div>
@@ -103,6 +141,53 @@ export default function StagesPage() {
             Événements non lucratifs organisés sous le sigle de l&apos;ANGB. Les informations pratiques (date, lieu, inscription) figurent sur chaque fiche.
           </p>
         </div>
+
+        {/* ── Carte : où trouver un stage ── */}
+        <section className="grid md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] gap-6 items-center rounded-3xl p-5 md:p-8 mb-8"
+          style={{ background: 'linear-gradient(135deg, rgba(91,141,255,0.10), rgba(22,38,74,0.6))', border: '1px solid var(--border)' }}>
+          <div className="order-2 md:order-1 relative max-w-[460px] w-full mx-auto">
+            <StagesMap pins={pins} home={home} selected={selected} onSelect={(id, clicked) => pick(id, clicked)} />
+            {!loading && pins.length === 0 && (
+              <p className="absolute inset-x-0 bottom-2 text-center text-xs font-semibold" style={{ color: 'var(--gray)' }}>
+                {tab === 'avenir' ? 'Aucun stage à venir sur la carte pour le moment.' : 'Aucun stage placé sur la carte.'}
+              </p>
+            )}
+          </div>
+          <div className="order-1 md:order-2">
+            <h2 className="text-4xl md:text-5xl leading-none" style={{ fontFamily: 'var(--font-bebas)', color: 'var(--white)', letterSpacing: '0.03em' }}>
+              Un stage près de chez toi
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed" style={{ color: '#d5dff0' }}>
+              Tape ta ville : on te montre les stages du plus proche au plus loin. Touche un point sur la carte pour voir le stage.
+            </p>
+            <form onSubmit={findCity} className="mt-5 flex gap-2">
+              <input value={city} onChange={e => { setCity(e.target.value); setCityState('idle') }}
+                placeholder="Ta ville (ex. Lyon)" aria-label="Ta ville" autoComplete="address-level2"
+                className="flex-1 min-w-0 px-4 py-3 rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#5b8dff]"
+                style={{ background: 'var(--navy)', color: 'var(--white)', border: '1px solid var(--border-mid)' }} />
+              <button type="submit" disabled={cityState === 'loading'} className="btn-sport px-5 py-3 text-xs flex-shrink-0">
+                {cityState === 'loading' ? '…' : 'Chercher'}
+              </button>
+            </form>
+            {cityState === 'notfound' && <p className="mt-2 text-xs font-semibold" style={{ color: '#fca5a5' }}>Ville introuvable. Essaie avec le nom exact de la commune.</p>}
+            {home && (
+              <div className="mt-4 space-y-2">
+                <p className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--gray)' }}>
+                  Depuis {home.city} · <button onClick={() => { setHome(null); setCity('') }} className="underline">effacer</button>
+                </p>
+                {list.filter(s => km(s) !== undefined).slice(0, 3).map(s => (
+                  <button key={s.id} onClick={() => pick(s.id, true)}
+                    className="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl text-left transition-colors hover:bg-white/10"
+                    style={{ background: 'rgba(255,255,255,0.05)', border: `1px solid ${selected === s.id ? 'rgba(91,141,255,0.7)' : 'var(--border)'}` }}>
+                    <span className="text-sm font-semibold truncate" style={{ color: 'var(--white)' }}>{s.titre}</span>
+                    <span className="text-xs font-bold flex-shrink-0" style={{ color: '#ffb3ba' }}>{km(s)} km</span>
+                  </button>
+                ))}
+                {list.every(s => km(s) === undefined) && <p className="text-xs" style={{ color: 'var(--gray)' }}>Aucun stage {tab === 'avenir' ? 'à venir ' : ''}à afficher pour l&apos;instant.</p>}
+              </div>
+            )}
+          </div>
+        </section>
 
         <div className="flex gap-2 mb-6">
           {([['avenir', 'À venir'], ['tous', 'Tous les stages']] as const).map(([k, label]) => (
@@ -129,7 +214,7 @@ export default function StagesPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {list.map(s => <StageCard key={s.id} s={s} />)}
+            {list.map(s => <StageCard key={s.id} s={s} km={km(s)} on={selected === s.id} />)}
           </div>
         )}
 

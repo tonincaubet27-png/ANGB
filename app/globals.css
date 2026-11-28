@@ -196,6 +196,10 @@ body {
 .menu-tile { animation: menu-tile 0.38s cubic-bezier(.2,.8,.2,1) backwards; }
 .menu-tile:active { transform: scale(0.97); }
 
+/* Carte des stages : halo qui pulse autour des points */
+@keyframes stage-ping { 0% { transform: scale(0.6); opacity: 0.9; } 100% { transform: scale(1.6); opacity: 0; } }
+.stage-ping { animation: stage-ping 2.2s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+
 /* ── Animations de fond légères (CSS, sans JavaScript) ───────────────────── */
 @keyframes breathe { 0%,100% { opacity: 0.7; } 50% { opacity: 1; } }
 .anim-breathe { animation: breathe 5s ease-in-out infinite; }
@@ -216,7 +220,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .page-enter, .menu-drop, .menu-tile { animation: none; }
+  .page-enter, .menu-drop, .menu-tile, .stage-ping { animation: none; }
   .marquee-track, .anim-breathe, .anim-orb { animation: none; }
   .btn-sport, .btn-sport-ghost, .btn-sport::after { transition: none; }
   [data-reveal] { transition: none; }

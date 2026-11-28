@@ -76,7 +76,7 @@ function StageForm({ s, action, submitLabel }: { s?: Stage; action: (fd: FormDat
       <Field name="organisateur" label="Organisateur" def={s?.organisateur} />
       <Field name="periode" label="Période (libellé)" def={s?.periode} />
       <Field name="date_debut" label="Date de début" def={s?.date_debut?.slice(0, 10)} type="date" />
-      <Field name="lieu" label="Lieu" def={s?.lieu} />
+      <Field name="lieu" label="Lieu (avec la ville, ex. Patinoire de Meudon, Meudon : sert à la carte)" def={s?.lieu} />
       <Field name="audience" label="Public" def={s?.audience} />
       <Field name="niveau" label="Niveau" def={s?.niveau} />
       <Field name="tarif" label="Tarif" def={s?.tarif} />
